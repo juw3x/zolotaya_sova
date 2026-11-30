@@ -6,12 +6,10 @@ const assetsDir = path.join(__dirname, "..", "assets");
 const base = "/zolotaya_sova";
 
 const candidates = [
-  "icon.png",
   "images/icon.png",
-  "adaptive-icon.png",
+  "icon.png",
   "images/adaptive-icon.png",
-  "favicon.png",
-  "images/favicon.png",
+  "adaptive-icon.png",
 ];
 
 let iconSrc = null;
@@ -23,20 +21,19 @@ for (const rel of candidates) {
   }
 }
 
-let sizes = "512x512";
-if (iconSrc) {
-  const dst = path.join(distDir, "icon.png");
-  fs.copyFileSync(iconSrc, dst);
-  const buf = fs.readFileSync(dst);
-  if (buf.length > 24 && buf.toString("ascii", 1, 4) === "PNG") {
-    const w = buf.readUInt32BE(16);
-    const h = buf.readUInt32BE(20);
-    sizes = `${w}x${h}`;
-  }
-  console.log(`Иконка найдена: ${iconSrc} (${sizes})`);
-} else {
-  console.error("ОШИБКА: файл icon.png не найден в mobile/assets/");
+if (!iconSrc) {
+  console.error("ОШИБКА: icon.png не найден");
   process.exit(1);
+}
+
+// Копируем иконку под обоими именами (для Android/manifest и для iOS Safari)
+fs.copyFileSync(iconSrc, path.join(distDir, "icon.png"));
+fs.copyFileSync(iconSrc, path.join(distDir, "apple-touch-icon.png"));
+
+const buf = fs.readFileSync(iconSrc);
+let sizes = "512x512";
+if (buf.length > 24 && buf.toString("ascii", 1, 4) === "PNG") {
+  sizes = `${buf.readUInt32BE(16)}x${buf.readUInt32BE(20)}`;
 }
 
 const manifest = {
@@ -50,7 +47,7 @@ const manifest = {
   theme_color: "#191816",
   icons: [
     {
-      src: `${base}/icon.png?v=2`,
+      src: `${base}/icon.png?v=3`,
       sizes,
       type: "image/png",
       purpose: "any maskable",
@@ -66,18 +63,18 @@ fs.writeFileSync(
 const indexPath = path.join(distDir, "index.html");
 let html = fs.readFileSync(indexPath, "utf8");
 
+// Убираем старые ссылки на иконки, если Expo их уже вставил
+html = html.replace(/<link[^>]*apple-touch-icon[^>]*>/gi, "");
+
 const pwaTags = `
-  <link rel="manifest" href="${base}/manifest.json?v=2" />
+  <link rel="manifest" href="${base}/manifest.json?v=3" />
   <meta name="theme-color" content="#191816" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Золотая Сова" />
-  <link rel="apple-touch-icon" sizes="${sizes}" href="${base}/icon.png?v=2" />
+  <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png?v=3" />
 `;
 
-if (!html.includes("apple-touch-icon")) {
-  html = html.replace("</head>", `${pwaTags}</head>`);
-  fs.writeFileSync(indexPath, html);
-}
-
-console.log("PWA manifest и иконка успешно записаны в dist/");
+html = html.replace("</head>", `${pwaTags}</head>`);
+fs.writeFileSync(indexPath, html);
+console.log(`PWA готов, иконка: ${iconSrc} (${sizes})`);
