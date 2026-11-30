@@ -47,7 +47,7 @@ const manifest = {
   theme_color: "#191816",
   icons: [
     {
-      src: `${base}/icon.png?v=3`,
+      src: `${base}/icon.png?v=4`,
       sizes,
       type: "image/png",
       purpose: "any maskable",
@@ -67,12 +67,12 @@ let html = fs.readFileSync(indexPath, "utf8");
 html = html.replace(/<link[^>]*apple-touch-icon[^>]*>/gi, "");
 
 const pwaTags = `
-  <link rel="manifest" href="${base}/manifest.json?v=3" />
+  <link rel="manifest" href="${base}/manifest.json?v=4" />
   <meta name="theme-color" content="#191816" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Золотая Сова" />
-  <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png?v=3" />
+  <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png?v=4" />
 `;
 
 html = html.replace("</head>", `${pwaTags}</head>`);
