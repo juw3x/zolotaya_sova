@@ -36,6 +36,7 @@ jobs:
         working-directory: mobile
         run: |
           npx expo export -p web
+          node scripts/setup-pwa.js
           touch dist/.nojekyll
 
       - name: Setup Pages
