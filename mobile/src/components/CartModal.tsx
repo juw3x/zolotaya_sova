@@ -281,17 +281,17 @@ export function CartModal({
                     <Text style={[st.outlineBtnText, { color: mainText }]}>СКРЫТЬ</Text>
                   </TouchableOpacity>
                   {activeOrder.status === 'ready' || isTerminalOrder ? (
-                    <TouchableOpacity style={st.goldBtn} onPress={onClearOrder}>
-                      <Text style={st.goldBtnText}>
+                    <TouchableOpacity style={[st.goldBtn, { flex: 1 }]} onPress={onClearOrder}>
+                      <Text style={st.goldBtnText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
                         {isTerminalOrder ? 'ЗАКРЫТЬ ТАЛОН' : 'ЗАБРАЛ ЗАКАЗ'}
                       </Text>
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
-                      style={[st.outlineBtn, { flex: 1, borderColor: '#B32624', alignItems: 'center' }]}
+                      style={[st.outlineBtn, { flex: 1, borderColor: '#B32624' }]}
                       onPress={onClearOrder}
                     >
-                      <Text style={[st.outlineBtnText, { color: '#D94340' }]}>УБРАТЬ ТАЛОН</Text>
+                      <Text style={[st.outlineBtnText, { color: '#D94340' }]} numberOfLines={1}>УБРАТЬ ТАЛОН</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -421,7 +421,12 @@ export function CartModal({
                       }}
                     >
                       <View style={[st.goldBtn, !canSubmit && { opacity: 0.45 }]}>
-                        <Text style={st.goldBtnText}>
+                        <Text
+                          style={st.goldBtnText}
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.85}
+                        >
                           {submitting ? 'ОФОРМЛЯЕМ...' : `ЗАБРОНИРОВАТЬ • ${totalSum} ₽`}
                         </Text>
                       </View>
@@ -561,9 +566,23 @@ const st = StyleSheet.create({
   totalVal: { fontFamily: 'Oswald_600SemiBold', fontSize: 22 },
   legalText: { fontFamily: 'Inter_400Regular', fontSize: 11, marginBottom: 14 },
 
-  actionsRow: { flexDirection: 'row', gap: 10 },
-  outlineBtn: { borderWidth: 1, paddingVertical: 13, paddingHorizontal: 16, justifyContent: 'center' },
+  actionsRow: { flexDirection: 'row', gap: 10, alignItems: 'stretch' },
+  outlineBtn: {
+    borderWidth: 1,
+    minHeight: 46,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   outlineBtnText: { fontFamily: 'Oswald_600SemiBold', fontSize: 13, letterSpacing: 0.8 },
-  goldBtn: { flex: 1, backgroundColor: '#CFA052', paddingVertical: 13, alignItems: 'center', justifyContent: 'center' },
-  goldBtnText: { fontFamily: 'Oswald_600SemiBold', fontSize: 13, color: '#191816', letterSpacing: 1 },
+  goldBtn: {
+    backgroundColor: '#CFA052',
+    minHeight: 46,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  goldBtnText: { fontFamily: 'Oswald_600SemiBold', fontSize: 13, color: '#191816', letterSpacing: 0.8 },
 });
