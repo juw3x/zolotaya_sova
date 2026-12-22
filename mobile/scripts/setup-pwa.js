@@ -26,6 +26,12 @@ if (!iconSrc) {
   process.exit(1);
 }
 
+const indexPath = path.join(distDir, "index.html");
+if (!fs.existsSync(indexPath)) {
+  console.error(`ОШИБКА: ${indexPath} не найден`);
+  process.exit(1);
+}
+
 // Копируем иконку под обоими именами (для Android/manifest и для iOS Safari)
 fs.copyFileSync(iconSrc, path.join(distDir, "icon.png"));
 fs.copyFileSync(iconSrc, path.join(distDir, "apple-touch-icon.png"));
@@ -60,11 +66,26 @@ fs.writeFileSync(
   JSON.stringify(manifest, null, 2)
 );
 
-const indexPath = path.join(distDir, "index.html");
 let html = fs.readFileSync(indexPath, "utf8");
 
-// Убираем старые ссылки на иконки, если Expo их уже вставил
-html = html.replace(/<link[^>]*apple-touch-icon[^>]*>/gi, "");
+// Идемпотентно удаляем ранее вставленные PWA-теги перед повторной записью
+const stripPatterns = [
+  /<link[^>]*rel=["']manifest["'][^>]*>\s*/gi,
+  /<link[^>]*rel=["']apple-touch-icon["'][^>]*>\s*/gi,
+  /<meta[^>]*name=["']theme-color["'][^>]*>\s*/gi,
+  /<meta[^>]*name=["']apple-mobile-web-app-capable["'][^>]*>\s*/gi,
+  /<meta[^>]*name=["']apple-mobile-web-app-status-bar-style["'][^>]*>\s*/gi,
+  /<meta[^>]*name=["']apple-mobile-web-app-title["'][^>]*>\s*/gi,
+];
+for (const pattern of stripPatterns) {
+  html = html.replace(pattern, "");
+}
+
+const headCloseRe = /<\/head>/i;
+if (!headCloseRe.test(html)) {
+  console.error("ОШИБКА: тег </head> не найден в dist/index.html");
+  process.exit(1);
+}
 
 const pwaTags = `
   <link rel="manifest" href="${base}/manifest.json?v=4" />
@@ -75,6 +96,6 @@ const pwaTags = `
   <link rel="apple-touch-icon" href="${base}/apple-touch-icon.png?v=4" />
 `;
 
-html = html.replace("</head>", `${pwaTags}</head>`);
+html = html.replace(headCloseRe, `${pwaTags}</head>`);
 fs.writeFileSync(indexPath, html);
 console.log(`PWA готов, иконка: ${iconSrc} (${sizes})`);

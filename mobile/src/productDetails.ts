@@ -39,39 +39,61 @@ export interface ProductDetailData {
   formats: { label: string; sub: string; product: Product }[];
 }
 
-function findRelatedFormats(p: Product): { label: string; sub: string; product: Product }[] {
-  const baseKey = p.name
+function extractFamilyKey(name: string): string {
+  return name
     .toLowerCase()
-    .replace(/разливн\w+/g, '')
-    .replace(/№\d+/g, '')
-    .replace(/«|»|"|'/g, '')
-    .trim()
-    .split(/\s+/)[0];
+    .replace(/разливн[а-яё]+/gi, '')
+    .replace(/№\s*\d+/g, '')
+    .replace(/(^|\s)\d+[.,]\d+\s*л\.?(?=\s|$)/gi, ' ')
+    .replace(/[«»"'()]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
 
-  const sameFamily = PRODUCTS.filter((item) => {
-    const k = item.name.toLowerCase();
-    return baseKey.length >= 4 && k.includes(baseKey) && item.is_alcohol === p.is_alcohol;
+function getFormatMeta(item: Product): { label: string; sub: string } {
+  if (item.container_type === 'glass') {
+    return { label: '0,5 л.', sub: 'стекло' };
+  }
+  if (item.container_type === 'pet') {
+    const sub = item.subtitle ?? '';
+    const is15 =
+      item.category_id === 2 ||
+      item.category_id === 6 ||
+      item.category_id === 8 ||
+      item.category_id === 10 ||
+      sub.includes('1,5') ||
+      sub.includes('1.5') ||
+      item.name.includes('1,5') ||
+      item.name.includes('1.5');
+    return { label: is15 ? '1,5 л.' : '1,0 л.', sub: 'ПЭТ' };
+  }
+  return { label: '50 л.', sub: 'КЕГ, розлив' };
+}
+
+function findRelatedFormats(p: Product, catalogProducts: Product[]): { label: string; sub: string; product: Product }[] {
+  const baseKey = extractFamilyKey(p.name);
+
+  const sameFamily = catalogProducts.filter((item) => {
+    if (item.is_alcohol !== p.is_alcohol) return false;
+    return baseKey.length > 0 && extractFamilyKey(item.name) === baseKey;
   });
 
   const result: { label: string; sub: string; product: Product }[] = [];
-  const usedTypes = new Set<string>();
+  const usedFormats = new Set<string>();
 
   for (const item of [p, ...sameFamily]) {
-    if (usedTypes.has(item.container_type)) continue;
-    usedTypes.add(item.container_type);
-    if (item.container_type === 'glass') {
-      result.push({ label: '0,5 л.', sub: 'стекло', product: item });
-    } else if (item.container_type === 'pet') {
-      const sub = item.subtitle ?? '';
-      const vol = sub.includes('1,5') || sub.includes('1.5') ? '1,5 л.' : '1,0 л.';
-      result.push({ label: vol, sub: 'ПЭТ', product: item });
-    } else {
-      result.push({ label: '50 л.', sub: 'КЕГ, розлив', product: item });
-    }
+    const { label, sub } = getFormatMeta(item);
+    const dedupeKey = `${item.container_type}:${label}`;
+    if (usedFormats.has(dedupeKey)) continue;
+    usedFormats.add(dedupeKey);
+    result.push({ label, sub, product: item });
   }
 
   const order = { glass: 0, pet: 1, keg: 2 };
-  return result.sort((a, b) => order[a.product.container_type] - order[b.product.container_type]);
+  return result.sort((a, b) => {
+    const diff = order[a.product.container_type] - order[b.product.container_type];
+    return diff !== 0 ? diff : a.label.localeCompare(b.label, 'ru');
+  });
 }
 
 function detectColorLevel(colorName: string, p: Product): number {
@@ -83,9 +105,9 @@ function detectColorLevel(colorName: string, p: Product): number {
   return 2;
 }
 
-export function getProductDetail(p: Product): ProductDetailData {
+export function getProductDetail(p: Product, allProducts: Product[] = PRODUCTS): ProductDetailData {
   const sc = SCRAPED[String(p.id)] || {};
-  const formats = findRelatedFormats(p);
+  const formats = findRelatedFormats(p, allProducts);
   const numMatch = p.name.match(/№\d+/);
   const isDark = p.mood_tags.includes('dark');
   const isKvass = p.category_id === 8 || p.category_id === 9;
@@ -100,6 +122,8 @@ export function getProductDetail(p: Product): ProductDetailData {
     : 'Золотистый';
 
   const colorName = sc.colorName || fallbackColor;
+  const badge = sc.badge || (numMatch ? numMatch[0] : p.is_draft ? 'КЕГ' : 'GOLD');
+  const legendBadge = sc.badge?.trim() || '';
 
   const fallbackComponents: [string, string][] = p.is_alcohol
     ? [
@@ -122,7 +146,7 @@ export function getProductDetail(p: Product): ProductDetailData {
 
   return {
     kicker: sc.kicker || (p.is_alcohol ? 'ГОРОДСКАЯ ЛЕГЕНДА' : isKvass ? 'ЖИВОЕ БРОЖЕНИЕ' : 'ЗОЛОТЫЕ СТАНДАРТЫ'),
-    badge: sc.badge || (numMatch ? numMatch[0] : p.is_draft ? 'КЕГ' : 'GOLD'),
+    badge,
     gost: sc.gost || (p.is_alcohol ? 'ГОСТ 31711-2012' : isKvass ? 'ГОСТ 31494-2012' : 'ГОСТ 28188-2014'),
     colorName,
     colorLevel: detectColorLevel(colorName, p),
@@ -138,7 +162,7 @@ export function getProductDetail(p: Product): ProductDetailData {
     tasteAuthor: sc.tasteAuthor || 'СТАРШИЙ ТЕХНОЛОГ',
     tasteQuote: sc.tasteQuote || p.description.toUpperCase(),
     components: sc.components && sc.components.length >= 3 ? sc.components : fallbackComponents,
-    legendTitle: sc.legendTitle || `ГОРОДСКАЯ ${sc.badge || ''} ЛЕГЕНДА`,
+    legendTitle: sc.legendTitle || (legendBadge ? `ГОРОДСКАЯ ${legendBadge} ЛЕГЕНДА` : 'ГОРОДСКАЯ ЛЕГЕНДА'),
     legendText:
       sc.legendText ||
       `«${p.name}» варится на Кемеровском пивоваренном заводе «Золотая Сова» с 1972 года по традиционным рецептурам.`,

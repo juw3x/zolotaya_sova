@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
@@ -18,10 +18,14 @@ import { OwlLogo } from './Art';
 import { ScalePress } from './Motion';
 import { ThemeMode } from '../styles';
 
-export type OrderStatus = 'accepted' | 'pouring' | 'ready';
+export type OrderStatus = 'accepted' | 'pouring' | 'ready' | 'completed' | 'cancelled';
 
 export interface CartItem {
   key: string;
+  kind: 'product' | 'snack';
+  productId?: number;
+  snackId?: number;
+  volumeLiters?: number;
   name: string;
   subtitle?: string;
   unitPrice: number;
@@ -36,11 +40,13 @@ export interface LocalOrder {
   status: OrderStatus;
 }
 
-const STATUS_FLOW: OrderStatus[] = ['accepted', 'pouring', 'ready'];
-const STATUS_LABELS: Record<OrderStatus, string> = {
+export const STATUS_FLOW: OrderStatus[] = ['accepted', 'pouring', 'ready'];
+export const STATUS_LABELS: Record<OrderStatus, string> = {
   accepted: 'Принят в работу',
   pouring: 'Разливаем и собираем',
   ready: 'Ждёт вас на кассе',
+  completed: 'Заказ выдан',
+  cancelled: 'Бронь отменена',
 };
 
 interface Props {
@@ -52,6 +58,8 @@ interface Props {
   totalSum: number;
   themeMode: ThemeMode;
   pulseAnim: Animated.Value;
+  submitting?: boolean;
+  errorText?: string | null;
   onClose: () => void;
   onUpdateQty: (key: string, delta: number) => void;
   onChangePickupTime: (t: string) => void;
@@ -68,6 +76,8 @@ export function CartModal({
   totalSum,
   themeMode,
   pulseAnim,
+  submitting = false,
+  errorText = null,
   onClose,
   onUpdateQty,
   onChangePickupTime,
@@ -78,11 +88,13 @@ export function CartModal({
   const isWide = width >= 720;
   const drawerW = isWide ? 440 : width;
 
+  const [viewMode, setViewMode] = useState<'order' | 'cart'>(activeOrder ? 'order' : 'cart');
   const slideX = useRef(new Animated.Value(drawerW)).current;
   const backdropOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!visible) return;
+    setViewMode(activeOrder ? 'order' : 'cart');
     slideX.setValue(drawerW);
     backdropOpacity.setValue(0);
 
@@ -95,7 +107,13 @@ export function CartModal({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [visible, drawerW, backdropOpacity, slideX]);
+  }, [visible, activeOrder?.code, drawerW, backdropOpacity, slideX]);
+
+  useEffect(() => {
+    if (!activeOrder && viewMode === 'order') {
+      setViewMode('cart');
+    }
+  }, [activeOrder, viewMode]);
 
   const isDark = themeMode === 'dark';
   const panelBg = isDark ? '#1D1815' : '#F6F1EA';
@@ -106,6 +124,21 @@ export function CartModal({
   const lineCol = isDark ? 'rgba(207, 160, 82, 0.24)' : 'rgba(25, 24, 22, 0.12)';
 
   const totalCount = cart.reduce((sum, i) => sum + i.quantity, 0);
+  const showOrder = Boolean(activeOrder) && (viewMode === 'order' || cart.length === 0);
+  const isTerminalOrder = activeOrder?.status === 'completed' || activeOrder?.status === 'cancelled';
+  const activeStepIdx =
+    activeOrder && activeOrder.status === 'completed'
+      ? STATUS_FLOW.length - 1
+      : activeOrder
+      ? STATUS_FLOW.indexOf(activeOrder.status)
+      : -1;
+  const statusDotColor =
+    activeOrder?.status === 'cancelled'
+      ? '#D94340'
+      : activeOrder?.status === 'ready' || activeOrder?.status === 'completed'
+      ? '#1E7A4B'
+      : '#CFA052';
+  const canSubmit = cart.length > 0 && !activeOrder && !submitting;
 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
@@ -134,7 +167,7 @@ export function CartModal({
                 <View>
                   <Text style={st.kicker}>ЗОЛОТАЯ СОВА • 1972</Text>
                   <Text style={[st.headerTitle, { color: mainText }]}>
-                    {activeOrder ? 'ТАЛОН САМОВЫВОЗА' : 'КОРЗИНА САМОВЫВОЗА'}
+                    {showOrder ? 'ТАЛОН САМОВЫВОЗА' : 'КОРЗИНА САМОВЫВОЗА'}
                   </Text>
                 </View>
               </View>
@@ -143,7 +176,37 @@ export function CartModal({
               </TouchableOpacity>
             </View>
 
-            {activeOrder ? (
+            {/* Переключатель, когда одновременно есть бронь и новые товары в корзине */}
+            {activeOrder && cart.length > 0 && (
+              <View style={[st.modeSwitch, { borderBottomColor: lineCol }]}>
+                <TouchableOpacity
+                  style={[
+                    st.modeBtn,
+                    { borderColor: showOrder ? '#CFA052' : lineCol },
+                    showOrder && { backgroundColor: '#CFA052' },
+                  ]}
+                  onPress={() => setViewMode('order')}
+                >
+                  <Text style={[st.modeBtnText, { color: showOrder ? '#191816' : mainText }]}>
+                    ТАЛОН {activeOrder.code}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    st.modeBtn,
+                    { borderColor: !showOrder ? '#CFA052' : lineCol },
+                    !showOrder && { backgroundColor: '#CFA052' },
+                  ]}
+                  onPress={() => setViewMode('cart')}
+                >
+                  <Text style={[st.modeBtnText, { color: !showOrder ? '#191816' : mainText }]}>
+                    КОРЗИНА ({totalCount})
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {showOrder && activeOrder ? (
               <ScrollView contentContainerStyle={st.bodyPad} showsVerticalScrollIndicator={false}>
                 <View style={[st.ticketCard, { backgroundColor: cardBg, borderColor: '#CFA052' }]}>
                   <Text style={st.kicker}>НОМЕР БРОНИ</Text>
@@ -155,28 +218,35 @@ export function CartModal({
                         width: 8,
                         height: 8,
                         borderRadius: 4,
-                        backgroundColor: activeOrder.status === 'ready' ? '#1E7A4B' : '#CFA052',
+                        backgroundColor: statusDotColor,
                         marginRight: 8,
-                        opacity: pulseAnim,
+                        opacity: isTerminalOrder ? 1 : pulseAnim,
                       }}
                     />
-                    <Text style={[st.statusLabel, { color: '#CFA052' }]}>
+                    <Text
+                      style={[
+                        st.statusLabel,
+                        { color: activeOrder.status === 'cancelled' ? '#D94340' : '#CFA052' },
+                      ]}
+                    >
                       {STATUS_LABELS[activeOrder.status].toUpperCase()}
                     </Text>
                   </View>
 
-                  <View style={st.stepsRow}>
-                    {STATUS_FLOW.map((step, idx) => (
-                      <View
-                        key={step}
-                        style={[
-                          st.stepSeg,
-                          { backgroundColor: lineCol },
-                          idx <= STATUS_FLOW.indexOf(activeOrder.status) && { backgroundColor: '#CFA052' },
-                        ]}
-                      />
-                    ))}
-                  </View>
+                  {activeOrder.status !== 'cancelled' && (
+                    <View style={st.stepsRow}>
+                      {STATUS_FLOW.map((step, idx) => (
+                        <View
+                          key={step}
+                          style={[
+                            st.stepSeg,
+                            { backgroundColor: lineCol },
+                            idx <= activeStepIdx && { backgroundColor: '#CFA052' },
+                          ]}
+                        />
+                      ))}
+                    </View>
+                  )}
 
                   <View style={st.qrFrame}>
                     <QRCode value={activeOrder.code} size={168} />
@@ -200,20 +270,28 @@ export function CartModal({
                   </View>
                 </View>
 
+                {!!errorText && (
+                  <View style={st.errorBox}>
+                    <Text style={st.errorText}>{errorText}</Text>
+                  </View>
+                )}
+
                 <View style={st.actionsRow}>
                   <TouchableOpacity style={[st.outlineBtn, { borderColor: lineCol }]} onPress={onClose}>
                     <Text style={[st.outlineBtnText, { color: mainText }]}>СКРЫТЬ</Text>
                   </TouchableOpacity>
-                  {activeOrder.status === 'ready' ? (
+                  {activeOrder.status === 'ready' || isTerminalOrder ? (
                     <TouchableOpacity style={st.goldBtn} onPress={onClearOrder}>
-                      <Text style={st.goldBtnText}>ЗАБРАЛ ЗАКАЗ</Text>
+                      <Text style={st.goldBtnText}>
+                        {isTerminalOrder ? 'ЗАКРЫТЬ ТАЛОН' : 'ЗАБРАЛ ЗАКАЗ'}
+                      </Text>
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
                       style={[st.outlineBtn, { flex: 1, borderColor: '#B32624', alignItems: 'center' }]}
                       onPress={onClearOrder}
                     >
-                      <Text style={[st.outlineBtnText, { color: '#D94340' }]}>ОТМЕНИТЬ БРОНЬ</Text>
+                      <Text style={[st.outlineBtnText, { color: '#D94340' }]}>УБРАТЬ ТАЛОН</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -229,6 +307,15 @@ export function CartModal({
                       {selectedStore.address} • {selectedStore.work_hours}
                     </Text>
                   </View>
+
+                  {activeOrder && (
+                    <View style={[st.noticeBox, { borderColor: '#CFA052' }]}>
+                      <Text style={[st.noticeText, { color: subText }]}>
+                        Сейчас активна бронь {activeOrder.code}. Чтобы оформить новую корзину, сначала закройте
+                        текущий талон.
+                      </Text>
+                    </View>
+                  )}
 
                   {/* Список товаров */}
                   {cart.length === 0 ? (
@@ -306,6 +393,12 @@ export function CartModal({
                       </View>
                     </View>
                   )}
+
+                  {!!errorText && (
+                    <View style={st.errorBox}>
+                      <Text style={st.errorText}>{errorText}</Text>
+                    </View>
+                  )}
                 </ScrollView>
 
                 {/* Нижний итог и кнопка бронирования */}
@@ -324,11 +417,13 @@ export function CartModal({
                     <ScalePress
                       style={{ flex: 1 }}
                       onPress={() => {
-                        if (cart.length > 0) onSubmitOrder();
+                        if (canSubmit) onSubmitOrder();
                       }}
                     >
-                      <View style={[st.goldBtn, cart.length === 0 && { opacity: 0.45 }]}>
-                        <Text style={st.goldBtnText}>ЗАБРОНИРОВАТЬ • {totalSum} ₽</Text>
+                      <View style={[st.goldBtn, !canSubmit && { opacity: 0.45 }]}>
+                        <Text style={st.goldBtnText}>
+                          {submitting ? 'ОФОРМЛЯЕМ...' : `ЗАБРОНИРОВАТЬ • ${totalSum} ₽`}
+                        </Text>
                       </View>
                     </ScalePress>
                   </View>
@@ -355,6 +450,21 @@ const st = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
   },
+  modeSwitch: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+  },
+  modeBtn: {
+    flex: 1,
+    borderWidth: 1,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  modeBtnText: { fontFamily: 'Oswald_500Medium', fontSize: 11, letterSpacing: 0.9 },
+
   kicker: { fontFamily: 'Oswald_500Medium', fontSize: 10, color: '#CFA052', letterSpacing: 1.5 },
   headerTitle: { fontFamily: 'Oswald_600SemiBold', fontSize: 18, letterSpacing: 0.8, marginTop: 1 },
   closeSquare: {
@@ -375,6 +485,21 @@ const st = StyleSheet.create({
   },
   storeName: { fontFamily: 'Inter_700Bold', fontSize: 14, marginTop: 4 },
   storeAddr: { fontFamily: 'Inter_400Regular', fontSize: 12, marginTop: 3 },
+  noticeBox: {
+    marginTop: 12,
+    padding: 12,
+    borderWidth: 1,
+    backgroundColor: 'rgba(207, 160, 82, 0.1)',
+  },
+  noticeText: { fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17 },
+  errorBox: {
+    marginTop: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#B32624',
+    backgroundColor: 'rgba(179, 38, 36, 0.12)',
+  },
+  errorText: { fontFamily: 'Inter_400Regular', fontSize: 12, color: '#E06C69', lineHeight: 17 },
 
   sectionLabel: { fontFamily: 'Oswald_500Medium', fontSize: 11, letterSpacing: 1.4, marginBottom: 10 },
   cartCard: {

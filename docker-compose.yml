@@ -3,17 +3,21 @@ services:
     image: postgres:16-alpine
     container_name: sova_postgres
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
-      POSTGRES_DB: zolotaya_sova
-      POSTGRES_USER: sova_admin
-      POSTGRES_PASSWORD: sova_secret_password
+      POSTGRES_DB: ${POSTGRES_DB:-zolotaya_sova}
+      POSTGRES_USER: ${POSTGRES_USER:-sova_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - backend-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U sova_admin -d zolotaya_sova"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sova_admin} -d ${POSTGRES_DB:-zolotaya_sova}"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -22,13 +26,22 @@ services:
     build: ./backend
     container_name: sova_backend
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://sova_admin:sova_secret_password@postgres:5432/zolotaya_sova
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sova_admin}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-zolotaya_sova}
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:?Set ADMIN_API_TOKEN in .env}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:8081,http://localhost:19006,http://localhost:3000}
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+    networks:
+      - backend-net
 
 volumes:
   pg_data:
+
+networks:
+  backend-net:

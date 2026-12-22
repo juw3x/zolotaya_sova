@@ -43,6 +43,7 @@ const SECTIONS: { id: SectionId; label: string }[] = [
 
 interface Props {
   product: Product | null;
+  allProducts: Product[];
   prevProduct: Product | null;
   nextProduct: Product | null;
   stores: Store[];
@@ -195,6 +196,7 @@ function SideProductPeek({
 
 export function ProductModal({
   product,
+  allProducts,
   prevProduct,
   nextProduct,
   stores,
@@ -250,8 +252,9 @@ export function ProductModal({
 
   if (!product) return null;
 
-  const d = getProductDetail(product);
+  const d = getProductDetail(product, allProducts);
   const isDark = themeMode === 'dark';
+  const outOfStock = product.in_stock === false;
   const finalPrice = product.is_draft ? Math.round(product.base_price * draftVolume) : product.base_price;
 
   // Статичная палитра текущей темы без смены цветов при прокрутке
@@ -282,6 +285,9 @@ export function ProductModal({
 
   function handleScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
     const y = e.nativeEvent.contentOffset.y;
+    scrollY.setValue(y);
+    const pastHero = y > 260;
+    if (pastHero !== isPastHero) setIsPastHero(pastHero);
     let current: SectionId = "desc";
     for (const sec of SECTIONS) {
       const top = offsets.current[sec.id];
@@ -373,7 +379,6 @@ export function ProductModal({
                     <Text style={st.kicker}>{d.kicker}</Text>
                     <Animated.Text style={[st.bigNumber, { color: badgeColorInterp }]}>
                       {d.badge}
-                      <Text style={{ fontSize: 22 }}>°</Text>
                     </Animated.Text>
 
                     <View style={{ marginTop: 42, gap: 11 }}>
@@ -435,7 +440,7 @@ export function ProductModal({
                       <View style={st.mobileHeroTop}>
                         <View style={{ flex: 1 }}>
                           <Text style={st.kicker}>{d.kicker}</Text>
-                          <Text style={[st.bigNumber, { fontSize: 44, color: heroText }]}>{d.badge}°</Text>
+                          <Text style={[st.bigNumber, { fontSize: 44, color: heroText }]}>{d.badge}</Text>
                         </View>
                         <Animated.View style={{ transform: [{ scale: bottleScale }] }}>
                           <ContainerArt
@@ -542,17 +547,19 @@ export function ProductModal({
                     <Text style={st.kicker}>{d.tasteAuthor}</Text>
                     <Text style={[st.quoteText, { color: bodyText }]}>{d.tasteQuote}</Text>
 
-                    <View style={[st.pairingCard, { borderColor: bodyLine, backgroundColor: cardBg }]}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={st.kicker}>ЕДА-ПЕЙРИНГ ОТ ТЕХНОЛОГА</Text>
-                        <Text style={[st.specKey, { color: bodyText, marginTop: 4 }]}>{product.pairing.name}</Text>
-                      </View>
-                      <ScalePress onPress={() => onAddPairing(product)}>
-                        <View style={st.pairingBtn}>
-                          <Text style={st.pairingBtnText}>+ {product.pairing.price} ₽</Text>
+                    {product.pairing && (
+                      <View style={[st.pairingCard, { borderColor: bodyLine, backgroundColor: cardBg }]}>
+                        <View style={{ flex: 1 }}>
+                          <Text style={st.kicker}>ЕДА-ПЕЙРИНГ ОТ ТЕХНОЛОГА</Text>
+                          <Text style={[st.specKey, { color: bodyText, marginTop: 4 }]}>{product.pairing.name}</Text>
                         </View>
-                      </ScalePress>
-                    </View>
+                        <ScalePress onPress={() => onAddPairing(product)}>
+                          <View style={st.pairingBtn}>
+                            <Text style={st.pairingBtnText}>+ {product.pairing.price} ₽</Text>
+                          </View>
+                        </ScalePress>
+                      </View>
+                    )}
                   </View>
 
                   {/* 4. КОМПОНЕНТЫ */}
@@ -745,8 +752,14 @@ export function ProductModal({
                   })}
                 </View>
               )}
-              <TouchableOpacity style={st.addBtn} onPress={() => onAddProduct(product, draftVolume)}>
-                <Text style={st.addBtnText}>В КОРЗИНУ • {finalPrice} ₽</Text>
+              <TouchableOpacity
+                style={[st.addBtn, outOfStock && { opacity: 0.45 }]}
+                disabled={outOfStock}
+                onPress={() => onAddProduct(product, draftVolume)}
+              >
+                <Text style={st.addBtnText}>
+                  {outOfStock ? 'НЕТ В НАЛИЧИИ' : `В КОРЗИНУ • ${finalPrice} ₽`}
+                </Text>
               </TouchableOpacity>
             </Animated.View>
           </Animated.View>
