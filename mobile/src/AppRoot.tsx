@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CATALOG, CategoryBlock, MOODS, Product, PRODUCTS, Store, STORES } from './data';
 import { API_ENABLED, createOrder, fetchCatalog, fetchOrder, fetchStores, fetchWheelRecommendations } from './api';
-import { BrandLogo, ContainerArt, FlavorWheelSvg, OwlLogo } from './components/Art';
+import { BrandLogo, CartIcon, ContainerArt, FlavorWheelSvg, OwlLogo } from './components/Art';
 import { BeerBubbles, FadeSlide, ScalePress } from './components/Motion';
 import { ProductModal } from './components/ProductModal';
 import { CartItem, CartModal, LocalOrder, OrderStatus, STATUS_LABELS } from './components/CartModal';
@@ -447,6 +447,44 @@ export default function AppRoot() {
           >
             <Text style={[s.themeIconText, { color: t.accent }]}>{themeMode === 'dark' ? '☀' : '☾'}</Text>
           </TouchableOpacity>
+          <Animated.View style={{ transform: [{ scale: fabScale }] }}>
+            <TouchableOpacity
+              style={[
+                s.headerCartBtn,
+                {
+                  borderColor: totalCount > 0 || activeOrder ? t.accent : t.border,
+                  backgroundColor: totalCount > 0 ? t.accent : t.surface,
+                },
+              ]}
+              onPress={() => setCartOpen(true)}
+              accessibilityLabel={
+                totalCount > 0
+                  ? `Открыть корзину, товаров: ${totalCount}`
+                  : activeOrder
+                  ? `Открыть талон брони ${activeOrder.code}`
+                  : 'Открыть корзину'
+              }
+            >
+              <CartIcon size={16} color={totalCount > 0 ? '#191816' : t.accent} />
+              {totalCount > 0 ? (
+                <Text style={[s.headerCartCount, { color: '#191816' }]}>{totalCount}</Text>
+              ) : activeOrder ? (
+                <View
+                  style={[
+                    s.headerOrderDot,
+                    {
+                      backgroundColor:
+                        activeOrder.status === 'cancelled'
+                          ? '#D94340'
+                          : activeOrder.status === 'ready' || activeOrder.status === 'completed'
+                          ? '#1E7A4B'
+                          : t.accent,
+                    },
+                  ]}
+                />
+              ) : null}
+            </TouchableOpacity>
+          </Animated.View>
           <TouchableOpacity style={s.navChip} onPress={() => navigateTo('catalog')}>
             <Text style={[s.navChipText, { color: t.text }]}>ПРОДУКЦИЯ</Text>
             <View style={s.dotsGrid}>
@@ -483,6 +521,33 @@ export default function AppRoot() {
             <Text style={{ fontFamily: 'Oswald_600SemiBold', fontSize: 12, color: '#FFD8D6' }}>✕</Text>
           </TouchableOpacity>
         </View>
+      )}
+
+      {activeOrder && (
+        <TouchableOpacity
+          style={[s.activeOrderBar, { backgroundColor: t.surface, borderBottomColor: t.border }]}
+          onPress={() => setCartOpen(true)}
+        >
+          <Animated.View
+            style={[
+              s.headerOrderDot,
+              {
+                backgroundColor:
+                  activeOrder.status === 'cancelled'
+                    ? '#D94340'
+                    : activeOrder.status === 'ready' || activeOrder.status === 'completed'
+                    ? '#1E7A4B'
+                    : t.accent,
+                opacity:
+                  activeOrder.status === 'completed' || activeOrder.status === 'cancelled' ? 1 : pulseAnim,
+              },
+            ]}
+          />
+          <Text style={[s.activeOrderText, { color: t.text }]} numberOfLines={1}>
+            БРОНЬ {activeOrder.code} • {STATUS_LABELS[activeOrder.status].toUpperCase()}
+          </Text>
+          <Text style={s.activeOrderAction}>ТАЛОН →</Text>
+        </TouchableOpacity>
       )}
 
       {/* 1. ГЛАВНАЯ */}
@@ -619,7 +684,7 @@ export default function AppRoot() {
           <ScrollView
             ref={catalogScrollRef}
             style={s.feed}
-            contentContainerStyle={{ paddingBottom: 140 }}
+            contentContainerStyle={{ paddingBottom: 40 }}
             scrollEventThrottle={16}
             onScroll={handleCatalogScroll}
           >
@@ -743,20 +808,6 @@ export default function AppRoot() {
             })}
           </FadeSlide>
         </ScrollView>
-      )}
-
-      {(totalCount > 0 || activeOrder) && (
-        <Animated.View style={[s.cartFab, { transform: [{ scale: fabScale }] }]}>
-          <TouchableOpacity style={{ width: '100%', alignItems: 'center' }} onPress={() => setCartOpen(true)}>
-            <Text style={s.cartFabText} numberOfLines={1}>
-              {activeOrder && totalCount > 0
-                ? `БРОНЬ ${activeOrder.code} • ${STATUS_LABELS[activeOrder.status].toUpperCase()} | КОРЗИНА (${totalCount})`
-                : activeOrder
-                ? `БРОНЬ ${activeOrder.code} • ${STATUS_LABELS[activeOrder.status].toUpperCase()}`
-                : `КОРЗИНА (${totalCount}) • ${totalSum} ₽`}
-            </Text>
-          </TouchableOpacity>
-        </Animated.View>
       )}
 
       {/* Нижнее меню — нажатие всегда переводит в начало выбранного экрана */}

@@ -59,9 +59,15 @@ export const s = StyleSheet.create({
   ochreBtnText: { fontFamily: 'Oswald_600SemiBold', fontSize: 14, color: '#191816', letterSpacing: 1.2 },
 
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1 },
-  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   themeIconBtn: { width: 32, height: 32, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
   themeIconText: { fontSize: 15 },
+  headerCartBtn: { height: 32, minWidth: 32, paddingHorizontal: 7, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  headerCartCount: { fontFamily: 'Oswald_600SemiBold', fontSize: 12, lineHeight: 15 },
+  headerOrderDot: { width: 7, height: 7, borderRadius: 3.5 },
+  activeOrderBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 8, borderBottomWidth: 1, gap: 8 },
+  activeOrderText: { flex: 1, fontFamily: 'Oswald_500Medium', fontSize: 11, letterSpacing: 0.9 },
+  activeOrderAction: { fontFamily: 'Oswald_600SemiBold', fontSize: 11, color: '#CFA052', letterSpacing: 0.8 },
   navChip: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   navChipText: { fontFamily: 'Oswald_500Medium', fontSize: 11, letterSpacing: 1 },
   dotsGrid: { width: 12, height: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignContent: 'space-between' },
@@ -69,7 +75,7 @@ export const s = StyleSheet.create({
   burgerWrap: { width: 20, height: 10, justifyContent: 'space-between' },
   burgerLine: { height: 2, width: 20 },
 
-  homeWrap: { padding: 20, paddingBottom: 110 },
+  homeWrap: { padding: 20, paddingBottom: 36 },
   storeBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderBottomWidth: 1, paddingBottom: 10, marginBottom: 20 },
   storeBannerText: { fontFamily: 'Inter_400Regular', fontSize: 12, flex: 1 },
   storeBannerAction: { fontFamily: 'Oswald_500Medium', fontSize: 11, color: '#CFA052', letterSpacing: 1 },
@@ -85,7 +91,7 @@ export const s = StyleSheet.create({
   scrollCueLine: { width: 1.5, height: 44, backgroundColor: '#CFA052' },
   scrollCueCircle: { width: 14, height: 14, borderRadius: 7, borderWidth: 1, borderColor: '#CFA052', marginTop: -4 },
 
-  aboutWrap: { padding: 20, paddingBottom: 120 },
+  aboutWrap: { padding: 20, paddingBottom: 36 },
   aboutBack: { alignSelf: 'flex-start', marginBottom: 16 },
   aboutBackText: { fontFamily: 'Oswald_500Medium', fontSize: 12, color: '#CFA052', letterSpacing: 1 },
   aboutKicker: { fontFamily: 'Oswald_500Medium', fontSize: 11, color: '#CFA052', letterSpacing: 1.6, marginTop: 12 },
@@ -113,7 +119,7 @@ export const s = StyleSheet.create({
   cardSub: { fontFamily: 'Oswald_400Regular', fontSize: 11, color: '#CFA052', marginTop: 2 },
   cardPrice: { fontFamily: 'Inter_700Bold', fontSize: 13, marginTop: 4 },
 
-  wheelWrap: { padding: 20, alignItems: 'center', paddingBottom: 110 },
+  wheelWrap: { padding: 20, alignItems: 'center', paddingBottom: 36 },
   pageTitle: { fontFamily: 'Oswald_600SemiBold', fontSize: 26, letterSpacing: 1 },
   pageSub: { fontFamily: 'Inter_400Regular', fontSize: 13, marginTop: 4, marginBottom: 16, textAlign: 'center' },
   pointer: { width: 0, height: 0, borderLeftWidth: 10, borderRightWidth: 10, borderTopWidth: 16, borderLeftColor: 'transparent', borderRightColor: 'transparent', marginBottom: -8, zIndex: 10 },
@@ -125,7 +131,7 @@ export const s = StyleSheet.create({
   moodChipText: { fontFamily: 'Oswald_500Medium', fontSize: 11 },
   recRow: { flexDirection: 'row', alignItems: 'center', padding: 12, marginBottom: 10 },
 
-  storesWrap: { padding: 20, paddingBottom: 110 },
+  storesWrap: { padding: 20, paddingBottom: 36 },
   storesHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   greenBadge: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#194D33', justifyContent: 'center', alignItems: 'center' },
   greenBadgeText: { fontFamily: 'Inter_700Bold', fontSize: 13, color: '#D89F5C' },
@@ -135,8 +141,6 @@ export const s = StyleSheet.create({
   storeAddr: { fontFamily: 'Inter_400Regular', fontSize: 14, marginTop: 3 },
   storeHours: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: '#CFA052', marginTop: 4 },
 
-  cartFab: { position: 'absolute', bottom: 66, left: 16, right: 16, backgroundColor: '#191816', borderWidth: 1, borderColor: '#CFA052', paddingVertical: 14, alignItems: 'center' },
-  cartFabText: { fontFamily: 'Oswald_600SemiBold', fontSize: 14, color: '#D89F5C', letterSpacing: 1 },
   tabBar: { flexDirection: 'row', borderTopWidth: 1, height: 56 },
   tabItem: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   tabText: { fontFamily: 'Oswald_500Medium', fontSize: 11, letterSpacing: 1 },

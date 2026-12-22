@@ -153,6 +153,25 @@ export function ContainerArt({
   );
 }
 
+export function CartIcon({ size = 16, color = '#CFA052' }: { size?: number; color?: string }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d="M5 8H19L18 20H6L5 8Z"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M9 8V6C9 4.34315 10.3431 3 12 3C13.6569 3 15 4.34315 15 6V8"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
 export function FlavorWheelSvg({ size = 264 }: { size?: number }) {
   const cx = 150;
   const cy = 150;
