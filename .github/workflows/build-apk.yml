@@ -7,6 +7,16 @@ on:
       - "mobile/**"
       - ".github/workflows/build-apk.yml"
   workflow_dispatch:
+    inputs:
+      architectures:
+        description: "Android ABIs to bundle"
+        default: "arm64-v8a"
+        required: false
+        type: choice
+        options:
+          - "arm64-v8a"
+          - "arm64-v8a,armeabi-v7a"
+          - "arm64-v8a,armeabi-v7a,x86,x86_64"
 
 permissions:
   contents: read
@@ -39,6 +49,16 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('mobile/package-lock.json', '.github/workflows/build-apk.yml') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install dependencies
         working-directory: mobile
         run: npm ci || npm install
@@ -53,9 +73,11 @@ jobs:
 
       - name: Build release APK
         working-directory: mobile/android
+        env:
+          ARCHS: ${{ inputs.architectures || 'arm64-v8a' }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures="$ARCHS"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
